@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3 of Spades</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root {
+  --felt: #1a3a2a;
+  --felt-dark: #0d1f15;
+  --felt-light: #22503a;
+  --felt-border: #2d5c45;
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --gold-dark: #8a6f2e;
+  --cream: #f0e6cc;
+  --cream-dim: #a89870;
+  --charcoal: #111;
+  --panel: rgba(8,22,14,0.92);
+  --red: #c0392b;
+  --radius: 14px;
+  --shadow: 0 12px 48px rgba(0,0,0,0.7);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Crimson Pro',Georgia,serif;background:var(--felt-dark);color:var(--cream);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(0,0,0,0.04) 3px,rgba(0,0,0,0.04) 6px),repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,0.015) 3px,rgba(255,255,255,0.015) 6px);pointer-events:none;z-index:0;}
+.screen{display:none;min-height:100vh;position:relative;z-index:1;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+h1,h2,h3{font-family:'Playfair Display',serif;}
+.divider{width:80px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:12px auto;}
+.panel{background:var(--panel);border:1px solid var(--felt-border);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(12px);}
+.btn{font-family:'Crimson Pro',serif;font-size:1.05rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;padding:12px 32px;border-radius:8px;border:none;cursor:pointer;transition:all 0.2s ease;}
+.btn-gold{background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light));color:#111;box-shadow:0 4px 20px rgba(201,168,76,0.35);}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(201,168,76,0.55);}
+.btn-outline{background:transparent;border:1px solid var(--felt-border);color:var(--cream-dim);}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold);}
+.btn-danger{background:rgba(192,57,43,0.18);border:1px solid rgba(192,57,43,0.45);color:#e74c3c;}
+.btn-danger:hover{background:rgba(192,57,43,0.32);}
+input[type="text"],input[type="number"],select{font-family:'Crimson Pro',serif;font-size:1rem;background:rgba(0,0,0,0.45);border:1px solid var(--felt-border);border-radius:7px;color:var(--cream);padding:10px 14px;outline:none;transition:border-color 0.2s;width:100%;}
+input:focus,select:focus{border-color:var(--gold);}
+select option{background:#1a3a2a;}
+label{font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--cream-dim);display:block;margin-bottom:6px;}
+.section-title{font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--cream-dim);margin-bottom:10px;}
+.form-section{margin-bottom:22px;}
+.avatar-chip{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Playfair Display',serif;flex-shrink:0;}
+.scroll-panel{overflow-y:auto;max-height:92vh;}
+.scroll-panel::-webkit-scrollbar{width:3px;}
+.scroll-panel::-webkit-scrollbar-thumb{background:var(--felt-border);border-radius:3px;}
+
+/* LANDING */
+#screen-landing{background:radial-gradient(ellipse at 50% 40%,var(--felt) 0%,var(--felt-dark) 65%);text-align:center;padding:40px;}
+.landing-logo{font-size:6rem;margin-bottom:16px;filter:drop-shadow(0 0 40px rgba(201,168,76,0.5));animation:float 3.5s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+.landing-title{font-size:4rem;font-weight:900;color:var(--gold);letter-spacing:0.04em;line-height:1;text-shadow:0 2px 20px rgba(201,168,76,0.3);}
+.landing-subtitle{font-size:1.15rem;color:var(--cream-dim);margin-top:8px;font-style:italic;}
+.landing-suits{font-size:2.2rem;letter-spacing:0.6em;margin:28px 0;opacity:0.45;}
+.landing-suits span:nth-child(odd){color:var(--cream);}
+.landing-suits span:nth-child(even){color:var(--red);}
+
+/* SETUP */
+#screen-setup{padding:40px;}
+.setup-panel{padding:44px;width:100%;max-width:480px;}
+.stepper{display:flex;align-items:center;}
+.stepper-btn{width:44px;height:44px;background:rgba(0,0,0,0.4);border:1px solid var(--felt-border);color:var(--gold);font-size:1.5rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stepper-btn:first-child{border-radius:7px 0 0 7px;}
+.stepper-btn:last-child{border-radius:0 7px 7px 0;}
+.stepper-btn:hover{background:rgba(201,168,76,0.18);}
+.stepper-value{flex:1;text-align:center;font-size:1.5rem;font-family:'Playfair Display',serif;background:rgba(0,0,0,0.35);border-top:1px solid var(--felt-border);border-bottom:1px solid var(--felt-border);height:44px;display:flex;align-items:center;justify-content:center;color:var(--cream);}
+.info-box{background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:14px 18px;font-size:0.95rem;color:var(--cream-dim);margin-top:18px;line-height:1.8;}
+.info-box span{color:var(--gold);font-weight:600;}
+
+/* REMOVAL */
+#screen-removal{padding:40px;}
+.removal-panel{padding:44px;width:100%;max-width:480px;text-align:center;}
+.removal-cards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0;}
+.removal-card{background:rgba(192,57,43,0.14);border:1px solid rgba(192,57,43,0.4);border-radius:8px;padding:10px 18px;font-size:1.1rem;color:#e74c3c;}
+
+/* NAMES */
+#screen-names{padding:40px;}
+.names-panel{padding:44px;width:100%;max-width:480px;}
+.name-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+
+/* ROUND SETUP */
+#screen-round-setup{padding:40px;}
+.round-setup-panel{padding:44px;width:100%;max-width:580px;}
+.hud-badge{display:inline-block;background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.3);border-radius:20px;padding:4px 18px;font-size:0.82rem;color:var(--gold);letter-spacing:0.12em;text-transform:uppercase;}
+.player-select-grid{display:flex;flex-wrap:wrap;gap:10px;}
+.player-btn{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.3);border:1px solid var(--felt-border);border-radius:9px;padding:10px 16px;cursor:pointer;color:var(--cream);font-family:'Crimson Pro',serif;font-size:1rem;transition:all 0.2s;}
+.player-btn:hover{border-color:var(--gold-dark);}
+.player-btn.selected{border-color:var(--gold);background:rgba(201,168,76,0.14);color:var(--gold);}
+.suit-grid{display:flex;gap:12px;flex-wrap:wrap;}
+.suit-btn{flex:1;min-width:70px;background:rgba(0,0,0,0.3);border:2px solid var(--felt-border);border-radius:10px;padding:14px 8px;cursor:pointer;text-align:center;transition:all 0.2s;}
+.suit-btn:hover{border-color:var(--gold-dark);transform:translateY(-2px);}
+.suit-btn.selected{border-color:var(--gold);background:rgba(201,168,76,0.14);transform:translateY(-2px);box-shadow:0 4px 14px rgba(201,168,76,0.2);}
+.suit-btn-symbol{font-size:2rem;line-height:1;}
+.suit-btn-label{font-size:0.72rem;color:var(--cream-dim);margin-top:4px;font-family:'Crimson Pro',serif;}
+.called-card-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
+.called-card-row select{flex:1;min-width:90px;}
+.card-idx-label{font-size:0.78rem;color:var(--gold);text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;min-width:52px;}
+
+/* PLAY BOARD */
+#screen-play{padding:0;background:radial-gradient(ellipse at 50% 20%,var(--felt-light) 0%,var(--felt) 45%,var(--felt-dark) 100%);justify-content:flex-start;}
+.hud{width:100%;background:rgba(0,0,0,0.72);border-bottom:2px solid var(--felt-border);padding:14px 32px;display:flex;align-items:center;flex-wrap:wrap;backdrop-filter:blur(10px);flex-shrink:0;gap:4px;}
+.hud-item{display:flex;flex-direction:column;align-items:center;padding:10px 26px;}
+.hud-item:not(:last-child){border-right:1px solid rgba(255,255,255,0.1);}
+.hud-label{font-size:0.8rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--cream-dim);margin-bottom:2px;}
+.hud-value{font-family:'Playfair Display',serif;font-size:1.55rem;color:var(--gold);font-weight:700;line-height:1.1;}
+
+/* PLAY 3-COL LAYOUT */
+.play-body{flex:1;width:100%;display:grid;grid-template-columns:240px 1fr 240px;min-height:0;overflow:hidden;}
+.play-center{display:flex;flex-direction:column;overflow:hidden;}
+.play-cards-area{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:20px;}
+.play-instruction{font-size:1.05rem;color:var(--cream-dim);font-style:italic;letter-spacing:0.01em;}
+
+/* TEAM SIDEBAR */
+.team-panel{padding:18px 14px;display:flex;flex-direction:column;gap:10px;background:rgba(0,0,0,0.28);border-right:1px solid rgba(255,255,255,0.05);overflow-y:auto;}
+.team-panel.right-panel{border-right:none;border-left:1px solid rgba(255,255,255,0.05);}
+.team-panel-title{font-size:0.88rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--gold);text-align:center;padding-bottom:10px;border-bottom:1px solid rgba(201,168,76,0.2);margin-bottom:6px;}
+.team-chip{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,0.04);border-radius:9px;padding:9px 10px;border:1px solid transparent;transition:border-color 0.2s;}
+.team-chip.is-bidder{border-color:rgba(201,168,76,0.35);background:rgba(201,168,76,0.07);}
+.team-chip-name{font-size:1.05rem;color:var(--cream);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.team-chip-role{font-size:0.76rem;color:var(--gold);text-transform:uppercase;letter-spacing:0.07em;}
+
+/* CARD ZONE */
+.card-zone{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-end;}
+.card-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.card-label{font-size:0.82rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--gold);font-family:'Crimson Pro',serif;font-weight:600;}
+
+/* REALISTIC PLAYING CARD */
+.play-card{
+  width:160px;height:230px;
+  background:linear-gradient(160deg,#fefaf4 0%,#f8f0e3 100%);
+  border-radius:13px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.3),0 12px 32px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.8);
+  display:flex;flex-direction:column;
+  position:relative;border:1px solid rgba(0,0,0,0.12);
+  overflow:hidden;transition:transform 0.15s,box-shadow 0.15s;
+  flex-shrink:0;
+}
+.play-card::after{content:'';position:absolute;inset:6px;border:1px solid rgba(0,0,0,0.07);border-radius:8px;pointer-events:none;}
+.play-card.drag-over{transform:translateY(-8px) scale(1.04);box-shadow:0 0 0 3px var(--gold),0 16px 40px rgba(201,168,76,0.45);}
+.c-corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1.1;}
+.c-corner.tl{top:9px;left:10px;}
+.c-corner.br{bottom:9px;right:10px;transform:rotate(180deg);}
+.c-rank{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;line-height:1;}
+.c-suit{font-size:1.15rem;line-height:1;}
+.c-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);font-size:4.4rem;line-height:1;pointer-events:none;user-select:none;}
+.c-foot{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.05);border-top:1px solid rgba(0,0,0,0.08);padding:6px 6px 5px;display:flex;flex-direction:column;gap:4px;}
+.c-assigned{display:flex;flex-direction:column;gap:3px;}
+.c-assigned-item{display:flex;align-items:center;justify-content:space-between;background:rgba(201,168,76,0.18);border:1px solid rgba(201,168,76,0.35);border-radius:5px;padding:3px 6px 3px 7px;}
+.c-a-name{font-size:0.88rem;color:#2a1a05;font-family:'Crimson Pro',serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.c-a-x{font-size:0.75rem;color:#888;cursor:pointer;margin-left:4px;flex-shrink:0;}
+.c-a-x:hover{color:#c0392b;}
+
+/* TRUMP CARD */
+.trump-card{
+  width:160px;height:230px;
+  background:linear-gradient(145deg,#fefaf4,#f5ede0);
+  border-radius:12px;
+  box-shadow:0 0 0 2px var(--gold),0 8px 24px rgba(201,168,76,0.35),0 4px 8px rgba(0,0,0,0.4);
+  position:relative;display:flex;flex-direction:column;
+  border:1px solid rgba(201,168,76,0.2);overflow:hidden;flex-shrink:0;
+}
+.trump-card::after{content:'';position:absolute;inset:6px;border:1px solid rgba(201,168,76,0.18);border-radius:8px;pointer-events:none;}
+.trump-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 20%,rgba(201,168,76,0.14),transparent 65%);pointer-events:none;}
+.t-corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1.1;}
+.t-corner.tl{top:9px;left:10px;}
+.t-corner.br{bottom:9px;right:10px;transform:rotate(180deg);}
+.t-rank{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;line-height:1;}
+.t-suit{font-size:1.15rem;line-height:1;}
+.t-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);font-size:4.4rem;line-height:1;pointer-events:none;}
+.t-label{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.1em;color:rgba(0,0,0,0.35);}
+
+/* PLAYER SEATS */
+.player-seats{padding:14px 20px;background:rgba(0,0,0,0.45);border-top:1px solid var(--felt-border);display:flex;justify-content:center;gap:16px;flex-wrap:wrap;flex-shrink:0;}
+.player-avatar{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:grab;transition:all 0.15s ease;user-select:none;padding:8px 12px;border-radius:12px;border:1px solid transparent;}
+.player-avatar:hover{border-color:var(--felt-border);background:rgba(255,255,255,0.05);transform:translateY(-4px);}
+.player-avatar.dragging{opacity:0.25;cursor:grabbing;transform:scale(1.05);}
+.chip{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.3rem;font-family:'Playfair Display',serif;box-shadow:0 3px 12px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.2);border:2px solid rgba(255,255,255,0.12);transition:all 0.2s ease;position:relative;}
+.player-avatar:hover .chip{transform:scale(1.1);box-shadow:0 6px 20px rgba(201,168,76,0.3),inset 0 1px 0 rgba(255,255,255,0.2);border-color:rgba(201,168,76,0.4);}
+.chip::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:linear-gradient(135deg,rgba(201,168,76,0.2),transparent);opacity:0;transition:opacity 0.2s ease;}
+.player-avatar:hover .chip::before{opacity:1;}
+.p-name-lbl{font-size:0.95rem;color:var(--cream-dim);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color 0.2s ease;}
+.player-avatar:hover .p-name-lbl{color:var(--gold);font-weight:500;}
+.p-role-lbl{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.07em;color:var(--gold);}
+.finish-wrap{padding:14px 20px;display:flex;justify-content:center;background:rgba(0,0,0,0.3);border-top:1px solid rgba(255,255,255,0.04);flex-shrink:0;}
+
+/* RESULT */
+#screen-result{padding:40px;}
+.result-panel{padding:44px;width:100%;max-width:520px;}
+.result-winner{text-align:center;font-size:1.05rem;color:var(--cream-dim);margin-bottom:16px;font-style:italic;}
+.score-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.06);}
+.score-row:last-child{border-bottom:none;}
+.score-name{flex:1;font-size:1.05rem;}
+.score-delta{font-family:'Playfair Display',serif;font-size:1.15rem;min-width:80px;text-align:right;}
+.score-delta.pos{color:#2ecc71;}.score-delta.neg{color:#e74c3c;}.score-delta.zer{color:var(--cream-dim);}
+.result-actions{display:flex;gap:12px;margin-top:28px;justify-content:center;flex-wrap:wrap;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.active{display:flex;}
+.modal-box{padding:36px;max-width:440px;width:92%;}
+.modal-title{font-size:1.5rem;color:var(--gold);margin-bottom:6px;}
+.modal-actions{display:flex;gap:12px;margin-top:24px;justify-content:flex-end;}
+.team-win-grid{display:flex;gap:14px;}
+.team-win-btn{flex:1;background:rgba(0,0,0,0.3);border:1px solid var(--felt-border);border-radius:10px;padding:16px;cursor:pointer;color:var(--cream);font-family:'Crimson Pro',serif;text-align:center;transition:all 0.2s;}
+.team-win-btn:hover{border-color:var(--gold-dark);}
+.team-win-btn.selected{border-color:var(--gold);background:rgba(201,168,76,0.14);}
+.tw-label{font-size:0.7rem;color:var(--cream-dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.tw-members{font-size:0.88rem;color:var(--cream-dim);}
+
+/* LEADERBOARD */
+#screen-leaderboard{padding:40px;}
+.lb-panel{padding:44px;width:100%;max-width:480px;}
+.lb-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.06);}
+.lb-rank{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--cream-dim);width:36px;text-align:center;flex-shrink:0;}
+.lb-rank.gold{color:#f1c40f;}.lb-rank.silver{color:#bdc3c7;}.lb-rank.bronze{color:#cd7f32;}
+.lb-name{flex:1;font-size:1.15rem;}
+.lb-score{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--gold);}
+.lb-rounds{font-size:0.75rem;color:var(--cream-dim);}
+
+/* TOAST */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(70px);background:rgba(20,45,30,0.97);border:1px solid var(--gold);border-radius:8px;padding:11px 24px;color:var(--cream);font-size:0.95rem;z-index:9999;transition:transform 0.3s ease;pointer-events:none;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-finish">
+  <div class="modal-box panel">
+    <div class="modal-title">Finish Round</div>
+    <p style="color:var(--cream-dim);font-size:0.95rem;margin-bottom:20px;">Which team won this round?</p>
+    <div class="form-section">
+      <div class="section-title">Winning Team</div>
+      <div class="team-win-grid">
+        <div class="team-win-btn" id="win-teamA" onclick="selectWinner('A')">
+          <div class="tw-label">Bidder's Team (A)</div>
+          <div id="win-teamA-members" class="tw-members">—</div>
+        </div>
+        <div class="team-win-btn" id="win-teamB" onclick="selectWinner('B')">
+          <div class="tw-label">Opponents (B)</div>
+          <div id="win-teamB-members" class="tw-members">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="form-section" id="pts-section" style="display:none;">
+      <div class="section-title">Points captured by opponents</div>
+      <input type="number" id="pts-input" placeholder="e.g. 320" min="0">
+      <div style="font-size:0.78rem;color:var(--cream-dim);margin-top:6px;">Total points the opponent team physically captured.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="confirmFinishRound()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 1: LANDING -->
+<div class="screen active" id="screen-landing">
+  <div class="landing-logo" style="font-size:5rem;animation:float 3.5s ease-in-out infinite;filter:drop-shadow(0 0 40px rgba(201,168,76,0.5));"><div style="width:110px;height:155px;background:linear-gradient(160deg,#fefaf4,#f5ede0);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.7),0 0 0 2px rgba(201,168,76,0.4);display:flex;flex-direction:column;position:relative;margin:0 auto;border:1px solid rgba(201,168,76,0.2);overflow:hidden;"><div style="position:absolute;top:6px;left:8px;font-family:Playfair Display,serif;font-size:1.1rem;font-weight:700;color:#1a1005;line-height:1;">3<br><span style="font-size:0.85rem;">♠</span></div><div style="position:absolute;bottom:6px;right:8px;font-family:Playfair Display,serif;font-size:1.1rem;font-weight:700;color:#1a1005;line-height:1;transform:rotate(180deg);">3<br><span style="font-size:0.85rem;">♠</span></div><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font-size:3.2rem;color:#1a1005;">♠</div><div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:0.5rem;text-transform:uppercase;letter-spacing:0.1em;color:rgba(0,0,0,0.3);font-family:Crimson Pro,serif;">30 pts</div></div></div>
+  <h1 class="landing-title">3 of Spades</h1>
+  <p class="landing-subtitle">Your smart scorekeeper at the table</p>
+  <div class="divider"></div>
+  <div class="landing-suits"><span>♠</span><span>♥</span><span>♦</span><span>♣</span></div>
+  <button class="btn btn-gold" onclick="goTo('screen-setup')">Start Game</button>
+</div>
+
+<!-- SCREEN 2: SETUP -->
+<div class="screen" id="screen-setup">
+  <div class="panel setup-panel scroll-panel">
+    <h2 style="text-align:center;font-size:2rem;color:var(--gold);margin-bottom:6px;">Game Setup</h2>
+    <div class="divider"></div><div style="height:24px;"></div>
+    <div class="form-section">
+      <label>Number of Decks</label>
+      <div class="stepper">
+        <button class="stepper-btn" onclick="adjustDecks(-1)">−</button>
+        <div class="stepper-value" id="deck-display">1</div>
+        <button class="stepper-btn" onclick="adjustDecks(1)">+</button>
+      </div>
+    </div>
+    <div class="form-section">
+      <label>Number of Players</label>
+      <div class="stepper">
+        <button class="stepper-btn" onclick="adjustPlayers(-1)">−</button>
+        <div class="stepper-value" id="player-display">4</div>
+        <button class="stepper-btn" onclick="adjustPlayers(1)">+</button>
+      </div>
+    </div>
+    <div class="info-box"><div id="setup-info-text"></div></div>
+    <div style="height:28px;"></div>
+    <button class="btn btn-gold" style="width:100%;" onclick="proceedFromSetup()">Next →</button>
+    <div style="height:10px;"></div>
+    <button class="btn btn-outline" style="width:100%;" onclick="goTo('screen-landing')">← Back</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: REMOVAL -->
+<div class="screen" id="screen-removal">
+  <div class="panel removal-panel">
+    <h2 style="color:var(--gold);font-size:2rem;margin-bottom:6px;">Card Removal</h2>
+    <div class="divider"></div><div style="height:16px;"></div>
+    <div id="removal-content"></div>
+    <div style="height:28px;"></div>
+    <button class="btn btn-gold" style="width:100%;" onclick="renderNamesScreen();goTo('screen-names')">Done →</button>
+    <div style="height:10px;"></div>
+    <button class="btn btn-outline" style="width:100%;" onclick="goTo('screen-setup')">← Back</button>
+  </div>
+</div>
+
+<!-- SCREEN 4: NAMES -->
+<div class="screen" id="screen-names">
+  <div class="panel names-panel scroll-panel">
+    <h2 style="color:var(--gold);font-size:2rem;text-align:center;margin-bottom:6px;">Player Names</h2>
+    <div class="divider"></div><div style="height:20px;"></div>
+    <div id="names-form"></div>
+    <div style="height:24px;"></div>
+    <button class="btn btn-gold" style="width:100%;" onclick="proceedFromNames()">Start Rounds →</button>
+    <div style="height:10px;"></div>
+    <button class="btn btn-outline" style="width:100%;" onclick="goTo('screen-removal')">← Back</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: ROUND SETUP -->
+<div class="screen" id="screen-round-setup">
+  <div class="panel round-setup-panel scroll-panel">
+    <div style="text-align:center;margin-bottom:16px;"><div class="hud-badge" id="round-badge">Round 1</div></div>
+    <h2 style="color:var(--gold);font-size:2rem;text-align:center;margin-bottom:6px;">Round Setup</h2>
+    <div class="divider"></div><div style="height:20px;"></div>
+    <div class="form-section">
+      <div class="section-title">Bid Winner</div>
+      <div class="player-select-grid" id="bid-winner-grid"></div>
+    </div>
+    <div class="form-section">
+      <div class="section-title">Bid Amount</div>
+      <input type="number" id="bid-amount-input" placeholder="e.g. 160" min="0">
+      <div style="font-size:0.78rem;color:var(--cream-dim);margin-top:6px;" id="bid-min-hint"></div>
+    </div>
+    <div class="form-section">
+      <div class="section-title">Trump Suit (SIR)</div>
+      <div class="suit-grid">
+        <div class="suit-btn" onclick="selectSuit('spades')" id="suit-spades"><div class="suit-btn-symbol">♠</div><div class="suit-btn-label">Spades</div></div>
+        <div class="suit-btn" onclick="selectSuit('hearts')" id="suit-hearts"><div class="suit-btn-symbol" style="color:var(--red);">♥</div><div class="suit-btn-label">Hearts</div></div>
+        <div class="suit-btn" onclick="selectSuit('diamonds')" id="suit-diamonds"><div class="suit-btn-symbol" style="color:var(--red);">♦</div><div class="suit-btn-label">Diamonds</div></div>
+        <div class="suit-btn" onclick="selectSuit('clubs')" id="suit-clubs"><div class="suit-btn-symbol">♣</div><div class="suit-btn-label">Clubs</div></div>
+      </div>
+    </div>
+    <div class="form-section" id="called-cards-section">
+      <div class="section-title">Called Cards</div>
+      <div id="called-cards-form"></div>
+    </div>
+    <button class="btn btn-gold" style="width:100%;" onclick="proceedToPlay()">Go to Play Board →</button>
+  </div>
+</div>
+
+<!-- SCREEN 6: PLAY BOARD -->
+<div class="screen" id="screen-play" style="flex-direction:column;">
+  <div class="hud" id="play-hud"></div>
+  <div class="play-body">
+    <div class="team-panel" id="team-a-panel">
+      <div class="team-panel-title">⚔ Bidder's Team</div>
+      <div id="team-a-members"></div>
+    </div>
+    <div class="play-center">
+      <div class="play-cards-area">
+        <div class="play-instruction" id="play-instruction">Drag player chips onto the card they hold.</div>
+        <div class="card-zone" id="card-zone"></div>
+      </div>
+      <div class="player-seats" id="player-seats"></div>
+      <div class="finish-wrap">
+        <button class="btn btn-gold" onclick="openFinishModal()">Finish Round</button>
+      </div>
+    </div>
+    <div class="team-panel right-panel" id="team-b-panel">
+      <div class="team-panel-title">🛡 Opponents</div>
+      <div id="team-b-members"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 7: RESULT -->
+<div class="screen" id="screen-result">
+  <div class="panel result-panel scroll-panel">
+    <h2 style="text-align:center;font-size:2rem;color:var(--gold);margin-bottom:4px;">Round <span id="result-round-num"></span> Result</h2>
+    <div class="result-winner" id="result-winner"></div>
+    <div class="divider"></div>
+    <div style="height:10px;"></div>
+    <div style="display:flex;padding:0 4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="flex:1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--cream-dim);">Player</div>
+      <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--cream-dim);min-width:90px;text-align:right;">Round Points</div>
+    </div>
+    <div id="result-scores"></div>
+    <div class="result-actions">
+      <button class="btn btn-gold" onclick="startNextRound()">Next Round →</button>
+      <button class="btn btn-danger" onclick="goToLeaderboard()">End Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 8: LEADERBOARD -->
+<div class="screen" id="screen-leaderboard">
+  <div class="panel lb-panel scroll-panel">
+    <h1 style="text-align:center;font-size:2.4rem;color:var(--gold);">🏆 Final Scores</h1>
+    <div class="divider"></div><div style="height:20px;"></div>
+    <div id="leaderboard-list"></div>
+    <div style="height:28px;"></div>
+    <div style="display:flex;gap:12px;flex-direction:column;">
+      <button class="btn btn-gold" style="width:100%;" onclick="shareToWhatsApp()">📱 Share to WhatsApp</button>
+      <button class="btn btn-outline" style="width:100%;" onclick="openGameSummary()">📊 Game Summary</button>
+      <button class="btn btn-gold" style="width:100%;" onclick="newGame()">New Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME SUMMARY MODAL -->
+<div class="modal-overlay" id="modal-summary">
+  <div class="modal-box panel" style="max-width:600px;max-height:85vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div class="modal-title">📊 Game Summary</div>
+      <button class="btn btn-outline" style="padding:6px 12px;font-size:0.85rem;" onclick="closeGameSummary()">×</button>
+    </div>
+    <div id="summary-content"></div>
+  </div>
+</div>
+
+<script>
+window.onerror=function(msg,src,line,col,err){
+  document.getElementById('toast').textContent='Error line '+line+': '+msg;
+  document.getElementById('toast').classList.add('show');
+  return false;
+};
+const PLAYER_COLORS=[
+  {bg:'#2471a3',text:'#fff'},{bg:'#c0392b',text:'#fff'},
+  {bg:'#1e8449',text:'#fff'},{bg:'#b7950b',text:'#111'},
+  {bg:'#7d3c98',text:'#fff'},{bg:'#0e7e75',text:'#fff'},
+  {bg:'#ca6f1e',text:'#fff'},{bg:'#2c3e50',text:'#fff'},
+  {bg:'#e74c3c',text:'#fff'},{bg:'#16a085',text:'#fff'},
+  {bg:'#8e44ad',text:'#fff'},{bg:'#d35400',text:'#fff'},
+  {bg:'#27ae60',text:'#fff'},{bg:'#2980b9',text:'#fff'},
+  {bg:'#c0392b',text:'#fff'},
+];
+const SUITS={
+  spades:{symbol:'♠',color:'#1a1005',name:'Spades'},
+  hearts:{symbol:'♥',color:'#c0392b',name:'Hearts'},
+  diamonds:{symbol:'♦',color:'#c0392b',name:'Diamonds'},
+  clubs:{symbol:'♣',color:'#1a1005',name:'Clubs'},
+};
+const RANKS=['A','K','Q','J','10','9','8','7','6','5','4','3','2'];
+
+// Dynamic called cards calculation based on team composition
+// Bidder's team is always the SMALLER team
+// For N players: bidder gets floor(N/2), opponents get ceil(N/2)
+// Called cards needed = (bidder_team_size - 1) to build out bidder's team
+function calculateCalledCardsCount(playerCount) {
+  if (playerCount === 3) return 0; // 1v2: bidder alone vs 2 opponents
+  const bidderTeamSize = Math.floor(playerCount / 2);
+  return bidderTeamSize - 1; // -1 because bidder is already in their team
+}
+
+let GS=createInitialState();
+function createInitialState(){return{deckCount:1,playerCount:4,players:[],roundNumber:1,currentRound:null,rounds:[]};}
+
+const GameEngine={
+  totalPoints(d){return d*250;},
+  minBid(d){return Math.floor(this.totalPoints(d)/2);},
+  totalCards(d){return d*52;},
+  cardsToRemove(d,p){
+    const rem=this.totalCards(d)%p;if(!rem)return[];
+    const suits=['♠','♦','♥','♣'];let needed=rem,twos=[];
+    for(let dk=1;dk<=d&&needed>0;dk++)for(let s of suits){if(!needed)break;twos.push(dk===1?`2${s}`:`2${s} (deck ${dk})`);needed--;}
+    return twos;
+  },
+  calledCardsCount(p){return calculateCalledCardsCount(p);},
+  buildTeams(playerIds,bidWinnerId,cardAssignments){
+    const tA=new Set([bidWinnerId]);
+    for(const k in cardAssignments)for(const pid of cardAssignments[k])tA.add(pid);
+    return{teamA:Array.from(tA),teamB:playerIds.filter(id=>!tA.has(id))};
+  },
+  calculateScores(round,players){
+    const d={};players.forEach(p=>d[p.id]=0);
+    if(round.winningTeam==='A'){
+      round.teamA.forEach(id=>{d[id]=id===round.bidWinnerId?round.bidAmount*2:round.bidAmount;});
+    } else {
+      round.teamB.forEach(id=>{d[id]=round.pointsCaptured;});
+      round.teamA.forEach(id=>{d[id]=id===round.bidWinnerId?-round.bidAmount:0;});
+    }
+    return d;
+  },
+};
+
+function goTo(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function goToLeaderboard(){renderLeaderboard();goTo('screen-leaderboard');}
+
+// SETUP
+function adjustDecks(d){GS.deckCount=Math.min(3,Math.max(1,GS.deckCount+d));document.getElementById('deck-display').textContent=GS.deckCount;updateSetupInfo();}
+function adjustPlayers(d){GS.playerCount=Math.min(15,Math.max(3,GS.playerCount+d));document.getElementById('player-display').textContent=GS.playerCount;updateSetupInfo();}
+function updateSetupInfo(){
+  const r=GameEngine.cardsToRemove(GS.deckCount,GS.playerCount);
+  const each=Math.floor(GameEngine.totalCards(GS.deckCount)/GS.playerCount);
+  document.getElementById('setup-info-text').innerHTML=
+    `Total points: <span>${GameEngine.totalPoints(GS.deckCount)}</span> &nbsp;|&nbsp; Min bid: <span>${GameEngine.minBid(GS.deckCount)}</span><br>Cards per player: <span>${each}</span>${r.length?` &nbsp;|&nbsp; Remove: <span>${r.length}</span>`:''}`;
+}
+function proceedFromSetup(){
+  const r=GameEngine.cardsToRemove(GS.deckCount,GS.playerCount);
+  if(r.length){
+    document.getElementById('removal-content').innerHTML=
+      '<p style="color:var(--cream-dim);margin-bottom:16px;">Deck does not divide evenly. Remove these cards before dealing:</p>'
+      +'<div class="removal-cards">'+r.map(c=>'<div class="removal-card">'+c+'</div>').join('')+'</div>'
+      +'<p style="color:var(--cream-dim);font-size:0.9rem;margin-top:8px;">All 2s — worth 0 points.</p>';
+    goTo('screen-removal');
+  } else {
+    renderNamesScreen();
+    goTo('screen-names');
+  }
+}
+
+// NAMES
+function renderNamesScreen(){
+  const el=document.getElementById('names-form');el.innerHTML='';
+  for(let i=0;i<GS.playerCount;i++){
+    const c=PLAYER_COLORS[i],val=GS.players[i]?GS.players[i].name:`Player ${i+1}`;
+    el.innerHTML+=`<div class="name-row"><div class="avatar-chip" style="background:${c.bg};color:${c.text};width:36px;height:36px;font-size:0.85rem;">${String.fromCharCode(65+i)}</div><input type="text" id="name-${i}" value="${val}" placeholder="Player ${i+1}" maxlength="20"></div>`;
+  }
+}
+function proceedFromNames(){
+  GS.players=[];
+  for(let i=0;i<GS.playerCount;i++){
+    const el=document.getElementById('name-'+i);
+    const name=(el&&el.value.trim())||('Player '+(i+1));
+    GS.players.push({id:'p'+i,name,totalScore:0,colorIndex:i});
+  }
+  GS.roundNumber=1;GS.rounds=[];renderRoundSetup();goTo('screen-round-setup');
+}
+
+// ROUND SETUP
+let RS={bidWinnerId:null,trumpSuit:null};
+function renderRoundSetup(){
+  RS={bidWinnerId:null,trumpSuit:null};
+  document.getElementById('round-badge').textContent=`Round ${GS.roundNumber}`;
+  document.getElementById('bid-amount-input').value='';
+  document.getElementById('bid-min-hint').textContent=`Minimum bid: ${GameEngine.minBid(GS.deckCount)}`;
+  const grid=document.getElementById('bid-winner-grid');grid.innerHTML='';
+  GS.players.forEach(p=>{
+    const c=PLAYER_COLORS[p.colorIndex];
+    grid.innerHTML+=`<div class="player-btn" id="bid-btn-${p.id}" onclick="selectBidWinner('${p.id}')"><div class="avatar-chip" style="background:${c.bg};color:${c.text};width:28px;height:28px;font-size:0.75rem;">${p.name.charAt(0).toUpperCase()}</div>${p.name}</div>`;
+  });
+  ['spades','hearts','diamonds','clubs'].forEach(s=>document.getElementById(`suit-${s}`).classList.remove('selected'));
+  const cc=GameEngine.calledCardsCount(GS.playerCount);
+  const sec=document.getElementById('called-cards-section');
+  if(cc===0){sec.style.display='none';}else{sec.style.display='block';renderCalledCardsForm(cc);}
+}
+function selectBidWinner(id){RS.bidWinnerId=id;document.querySelectorAll('[id^="bid-btn-"]').forEach(b=>b.classList.remove('selected'));document.getElementById(`bid-btn-${id}`).classList.add('selected');}
+function selectSuit(s){RS.trumpSuit=s;['spades','hearts','diamonds','clubs'].forEach(x=>document.getElementById(`suit-${x}`).classList.remove('selected'));document.getElementById(`suit-${s}`).classList.add('selected');}
+function renderCalledCardsForm(count){
+  const form=document.getElementById("called-cards-form");
+  if(!form)return;
+  form.innerHTML="";
+  for(let i=0;i<count;i++){
+    const ord=count>1?"Card "+(i+1):"Called Card";
+    const rankOpts=RANKS.map(r=>"<option value=\""+r+"\">"+r+"</option>").join("");
+    const dOpts=Array.from({length:GS.deckCount},(_,d)=>"<option value=\""+(d+1)+"\">"+(["1st","2nd","3rd"][d])+" copy</option>").join("");
+    const deckSel=GS.deckCount>1
+      ?"<select id=\"called-deck-"+i+"\">"+dOpts+"</select>"
+      :"<input type=\"hidden\" id=\"called-deck-"+i+"\" value=\"1\">";
+    form.innerHTML+="<div class=\"called-card-row\"><span class=\"card-idx-label\">"+ord+"</span><select id=\"called-rank-"+i+"\">"+rankOpts+"</select><select id=\"called-suit-"+i+"\"><option value=\"spades\">\u2660 Spades</option><option value=\"hearts\">\u2665 Hearts</option><option value=\"diamonds\">\u2666 Diamonds</option><option value=\"clubs\">\u2663 Clubs</option></select>"+deckSel+"</div>";
+  }
+}
+function proceedToPlay(){
+  if(!RS.bidWinnerId){showToast("Please select a bid winner");return;}
+  if(!RS.trumpSuit){showToast("Please select a trump suit");return;}
+  const bidEl=document.getElementById("bid-amount-input");
+  if(!bidEl){showToast("Page error — please refresh");return;}
+  const bid=parseInt(bidEl.value);
+  if(!bid||bid<GameEngine.minBid(GS.deckCount)){showToast("Bid must be at least "+GameEngine.minBid(GS.deckCount));return;}
+  const cc=GameEngine.calledCardsCount(GS.playerCount);
+  const calledCards=[];
+  for(let i=0;i<cc;i++){
+    const rankEl=document.getElementById("called-rank-"+i);
+    const suitEl=document.getElementById("called-suit-"+i);
+    const deckEl=document.getElementById("called-deck-"+i);
+    if(!rankEl||!suitEl||!deckEl){showToast("Card "+(i+1)+" fields missing — please try again");return;}
+    const rank=rankEl.value;
+    const suit=suitEl.value;
+    const deckIdx=parseInt(deckEl.value)||1;
+    calledCards.push({rank,suit,deckIdx,key:rank+"-"+suit+"-"+deckIdx});
+  }
+  GS.currentRound={bidWinnerId:RS.bidWinnerId,bidAmount:bid,trumpSuit:RS.trumpSuit,calledCards,
+    cardAssignments:{},teamA:[],teamB:[],winningTeam:null,pointsCaptured:0,scoreDeltas:{}};
+  renderPlayBoard();goTo("screen-play");
+}
+
+
+// PLAY BOARD
+let draggedPlayerId=null;
+
+function makeTrumpCard(suit){
+  const s=SUITS[suit];
+  return `<div class="trump-card"><div class="trump-glow"></div>
+    <div class="t-corner tl"><div class="t-rank" style="color:${s.color};">SIR</div><div class="t-suit" style="color:${s.color};">${s.symbol}</div></div>
+    <div class="t-corner br"><div class="t-rank" style="color:${s.color};">SIR</div><div class="t-suit" style="color:${s.color};">${s.symbol}</div></div>
+    <div class="t-center" style="color:${s.color};">${s.symbol}</div>
+    <div class="t-label">Trump · SIR</div>
+  </div>`;
+}
+
+function renderPlayBoard(){
+  const round=GS.currentRound;
+  const bidder=GS.players.find(p=>p.id===round.bidWinnerId);
+  const trump=SUITS[round.trumpSuit];
+  const tc=trump.color==='#1a1005'?'var(--cream)':trump.color;
+  document.getElementById('play-hud').innerHTML=`
+    <div class="hud-item"><span class="hud-label">Round</span><span class="hud-value">${GS.roundNumber}</span></div>
+    <div class="hud-item"><span class="hud-label">Bid Winner</span><span class="hud-value">${bidder.name}</span></div>
+    <div class="hud-item"><span class="hud-label">Bid</span><span class="hud-value">${round.bidAmount}</span></div>
+    <div class="hud-item"><span class="hud-label">Trump (SIR)</span><span class="hud-value" style="color:${tc};">${trump.symbol} ${trump.name}</span></div>
+    <div class="hud-item"><span class="hud-label">Must Score</span><span class="hud-value">${round.bidAmount}</span></div>`;
+  renderCardZone();renderTeamPanels();renderPlayerSeats();
+}
+
+function renderCardZone(){
+  const round=GS.currentRound;
+  const zone=document.getElementById('card-zone');
+  const ordinals=['1st','2nd','3rd'];
+  let html='<div class="card-wrap"><div class="card-label">Trump (SIR)</div>'+makeTrumpCard(round.trumpSuit)+'</div>';
+  if(round.calledCards.length===0){
+    zone.innerHTML=html+'<div style="color:var(--cream-dim);font-style:italic;padding:16px;align-self:center;">3-player game \u2014 no called cards.</div>';
+    document.getElementById('play-instruction').textContent='No called cards this round. Proceed when ready.';
+    return;
+  }
+  document.getElementById('play-instruction').textContent='Drag player chips onto the card they hold to reveal teammates.';
+  round.calledCards.forEach(function(card,idx){
+    var s=SUITS[card.suit];
+    var deckPart=GS.deckCount>1?' \u00b7 '+ordinals[card.deckIdx-1]:'';
+    var cardLabel='Called Card'+deckPart;
+    var assigned=round.cardAssignments[card.key]||[];
+    var aHtml=assigned.map(function(pid){
+      var p=GS.players.find(function(x){return x.id===pid;});
+      return '<div class="c-assigned-item"><span class="c-a-name">'+p.name+'</span>'
+        +'<span class="c-a-x" onclick="removeAssignment(\''+card.key+'\',\''+pid+'\')">\u2715</span></div>';
+    }).join('');
+    html+='<div class="card-wrap">'
+      +'<div class="card-label">'+cardLabel+'</div>'
+      +'<div class="play-card" id="slot-'+idx+'"'
+      +' ondragover="onDragOver(event,\''+card.key+'\')"'
+      +' ondragleave="onDragLeave(event,\''+card.key+'\')"'
+      +' ondrop="onDrop(event,\''+card.key+'\')">'
+      +'<div class="c-corner tl"><div class="c-rank" style="color:'+s.color+';">'+card.rank+'</div>'
+      +'<div class="c-suit" style="color:'+s.color+';">'+s.symbol+'</div></div>'
+      +'<div class="c-corner br"><div class="c-rank" style="color:'+s.color+';">'+card.rank+'</div>'
+      +'<div class="c-suit" style="color:'+s.color+';">'+s.symbol+'</div></div>'
+      +'<div class="c-center" style="color:'+s.color+';">'+s.symbol+'</div>'
+      +'<div class="c-foot"><div class="c-assigned">'+aHtml+'</div></div>'
+      +'</div></div>';
+  });
+  zone.innerHTML=html;
+}
+
+function renderTeamPanels(){
+  var round=GS.currentRound;
+  var playerIds=GS.players.map(function(p){return p.id;});
+
+  // How many called cards have at least one player assigned?
+  var totalCalledCards=round.calledCards.length;
+  var assignedCardCount=0;
+  round.calledCards.forEach(function(c){
+    if((round.cardAssignments[c.key]||[]).length>0) assignedCardCount++;
+  });
+
+  // Opponents panel only fills when ALL called cards have players assigned
+  var allRevealed=(totalCalledCards===0)||(assignedCardCount===totalCalledCards && totalCalledCards>0);
+
+  // teamA = bidder + every player assigned to any called card (unique)
+  var teamASet=new Set([round.bidWinnerId]);
+  var key;
+  for(key in round.cardAssignments){
+    (round.cardAssignments[key]||[]).forEach(function(pid){ teamASet.add(pid); });
+  }
+  var teamA=Array.from(teamASet);
+  var teamB=playerIds.filter(function(id){ return !teamASet.has(id); });
+
+  // Persist for finish modal
+  round.teamA=teamA;
+  round.teamB=teamB;
+
+  // Render Team A (always visible)
+  var aEl=document.getElementById('team-a-members'); aEl.innerHTML='';
+  teamA.forEach(function(id){
+    var p=GS.players.find(function(x){return x.id===id;});
+    var c=PLAYER_COLORS[p.colorIndex];
+    var isBidder=(id===round.bidWinnerId);
+    aEl.innerHTML+='<div class="team-chip'+(isBidder?' is-bidder':'')+'">'
+      +'<div class="avatar-chip" style="background:'+c.bg+';color:'+c.text+';width:36px;height:36px;font-size:0.9rem;">'+p.name.charAt(0).toUpperCase()+'</div>'
+      +'<div><div class="team-chip-name">'+p.name+'</div>'+(isBidder?'<div class="team-chip-role">Bidder</div>':'')+'</div>'
+      +'</div>';
+  });
+
+  // Render Team B (empty until ALL cards revealed)
+  var bEl=document.getElementById('team-b-members'); bEl.innerHTML='';
+  if(!allRevealed){
+    var remaining=totalCalledCards-assignedCardCount;
+    bEl.innerHTML='<div style="font-size:0.88rem;color:var(--cream-dim);font-style:italic;text-align:center;padding:12px 8px;line-height:1.6;">'
+      +'Reveal '+remaining+' more card'+(remaining!==1?'s':'')+' to see opponents</div>';
+  } else if(teamB.length===0){
+    bEl.innerHTML='<div style="font-size:0.88rem;color:var(--cream-dim);font-style:italic;text-align:center;padding:12px 8px;">All players on bidder\'s team.</div>';
+  } else {
+    teamB.forEach(function(id){
+      var p=GS.players.find(function(x){return x.id===id;});
+      var c=PLAYER_COLORS[p.colorIndex];
+      bEl.innerHTML+='<div class="team-chip">'
+        +'<div class="avatar-chip" style="background:'+c.bg+';color:'+c.text+';width:36px;height:36px;font-size:0.9rem;">'+p.name.charAt(0).toUpperCase()+'</div>'
+        +'<div class="team-chip-name">'+p.name+'</div>'
+        +'</div>';
+    });
+  }
+}
+
+function renderPlayerSeats(){
+  var seats=document.getElementById('player-seats'); seats.innerHTML='';
+  var round=GS.currentRound;
+
+  // Anyone dragged onto a card is removed from the bottom tray
+  var assignedSet=new Set([round.bidWinnerId]);
+  var k;
+  for(k in round.cardAssignments){
+    (round.cardAssignments[k]||[]).forEach(function(pid){ assignedSet.add(pid); });
+  }
+
+  GS.players.forEach(function(p){
+    if(assignedSet.has(p.id)) return;
+    var c=PLAYER_COLORS[p.colorIndex];
+    seats.innerHTML+=
+      '<div class="player-avatar" id="avatar-'+p.id+'" draggable="true"'
+      +' ondragstart="onDragStart(event,\''+p.id+'\')"'
+      +' ondragend="onDragEnd(event,\''+p.id+'\')"'
+      +'>'
+      +'<div class="chip" style="background:'+c.bg+';color:'+c.text+';">'+p.name.charAt(0).toUpperCase()+'</div>'
+      +'<div class="p-name-lbl">'+p.name+'</div>'
+      +'</div>';
+  });
+
+  if(seats.innerHTML===''){
+    seats.innerHTML='<div style="font-size:0.95rem;color:var(--cream-dim);font-style:italic;padding:10px;">All players revealed.</div>';
+  }
+}
+
+function onDragStart(e,id){draggedPlayerId=id;e.dataTransfer.effectAllowed='copy';setTimeout(()=>{const el=document.getElementById(`avatar-${id}`);if(el)el.classList.add('dragging');},0);}
+function onDragEnd(e,id){draggedPlayerId=null;const el=document.getElementById(`avatar-${id}`);if(el)el.classList.remove('dragging');document.querySelectorAll('.play-card').forEach(s=>s.classList.remove('drag-over'));}
+function onDragOver(e,key){e.preventDefault();e.dataTransfer.dropEffect='copy';const idx=GS.currentRound.calledCards.findIndex(c=>c.key===key);const slot=document.getElementById(`slot-${idx}`);if(slot)slot.classList.add('drag-over');}
+function onDragLeave(e,key){const idx=GS.currentRound.calledCards.findIndex(c=>c.key===key);const slot=document.getElementById(`slot-${idx}`);if(slot)slot.classList.remove('drag-over');}
+function onDrop(e,key){
+  e.preventDefault();if(!draggedPlayerId)return;
+  const round=GS.currentRound;
+  if(!round.cardAssignments[key])round.cardAssignments[key]=[];
+  if(!round.cardAssignments[key].includes(draggedPlayerId))round.cardAssignments[key].push(draggedPlayerId);
+  renderCardZone();renderTeamPanels();
+}
+function removeAssignment(key,pid){
+  const round=GS.currentRound;
+  if(round.cardAssignments[key])round.cardAssignments[key]=round.cardAssignments[key].filter(id=>id!==pid);
+  renderCardZone();renderTeamPanels();
+}
+
+// FINISH MODAL
+let finishState={winningTeam:null};
+function openFinishModal(){
+  finishState={winningTeam:null};
+  const round=GS.currentRound;
+  const{teamA,teamB}=GameEngine.buildTeams(GS.players.map(p=>p.id),round.bidWinnerId,round.cardAssignments);
+  round.teamA=teamA;round.teamB=teamB;
+  const names=id=>GS.players.find(p=>p.id===id).name;
+  document.getElementById('win-teamA-members').textContent=teamA.map(names).join(', ');
+  document.getElementById('win-teamB-members').textContent=teamB.map(names).join(', ');
+  document.getElementById('win-teamA').classList.remove('selected');
+  document.getElementById('win-teamB').classList.remove('selected');
+  document.getElementById('pts-section').style.display='none';
+  document.getElementById('pts-input').value='';
+  document.getElementById('modal-finish').classList.add('active');
+}
+function selectWinner(t){
+  finishState.winningTeam=t;
+  document.getElementById('win-teamA').classList.toggle('selected',t==='A');
+  document.getElementById('win-teamB').classList.toggle('selected',t==='B');
+  document.getElementById('pts-section').style.display=t==='B'?'block':'none';
+}
+function closeModal(){document.getElementById('modal-finish').classList.remove('active');}
+function confirmFinishRound(){
+  if(!finishState.winningTeam){showToast('Please select a winning team');return;}
+  const round=GS.currentRound;round.winningTeam=finishState.winningTeam;
+  if(finishState.winningTeam==='B'){
+    const pts=parseInt(document.getElementById('pts-input').value);
+    if(!pts||pts<0){showToast('Please enter points captured by opponents');return;}
+    round.pointsCaptured=pts;
+  }else{round.pointsCaptured=0;}
+  round.scoreDeltas=GameEngine.calculateScores(round,GS.players);
+  GS.players.forEach(p=>{p.totalScore+=round.scoreDeltas[p.id];});
+  GS.rounds.push({...round});GS.currentRound=null;
+  closeModal();renderResultScreen();goTo('screen-result');
+}
+
+// RESULT — round points only, no totals
+function renderResultScreen(){
+  const round=GS.rounds[GS.rounds.length-1];
+  document.getElementById('result-round-num').textContent=GS.roundNumber;
+  document.getElementById('result-winner').textContent=round.winningTeam==='A'?"🎉 Bidder's Team wins this round!":"🛡 Opponent Team wins this round!";
+  const el=document.getElementById('result-scores');el.innerHTML='';
+  const ordered=[...round.teamA.map(id=>({id,team:'A'})),...round.teamB.map(id=>({id,team:'B'}))];
+  ordered.forEach(({id,team})=>{
+    const p=GS.players.find(x=>x.id===id),delta=round.scoreDeltas[id],c=PLAYER_COLORS[p.colorIndex];
+    const isBidder=id===round.bidWinnerId;
+    const cls=delta>0?'pos':delta<0?'neg':'zer';
+    const str=delta>0?`+${delta}`:delta===0?'—':`${delta}`;
+    el.innerHTML+=`<div class="score-row">
+      <div class="avatar-chip" style="background:${c.bg};color:${c.text};width:32px;height:32px;font-size:0.8rem;">${p.name.charAt(0).toUpperCase()}</div>
+      <div class="score-name">${p.name}${isBidder?' <span style="font-size:0.7rem;color:var(--gold);">Bidder</span>':''} <span style="font-size:0.7rem;color:var(--cream-dim);">Team ${team}</span></div>
+      <div class="score-delta ${cls}">${str}</div>
+    </div>`;
+  });
+}
+
+function startNextRound(){GS.roundNumber++;renderRoundSetup();goTo('screen-round-setup');}
+
+// LEADERBOARD — totals only here
+function renderLeaderboard(){
+  const sorted=[...GS.players].sort((a,b)=>b.totalScore-a.totalScore);
+  const el=document.getElementById('leaderboard-list');el.innerHTML='';
+  sorted.forEach((p,i)=>{
+    const c=PLAYER_COLORS[p.colorIndex];
+    const rc=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
+    el.innerHTML+=`<div class="lb-row">
+      <div class="lb-rank ${rc}">${medal}</div>
+      <div class="avatar-chip" style="background:${c.bg};color:${c.text};width:38px;height:38px;font-size:0.9rem;">${p.name.charAt(0).toUpperCase()}</div>
+      <div class="lb-name">${p.name}</div>
+      <div style="text-align:right;"><div class="lb-score">${p.totalScore}</div><div class="lb-rounds">${GS.rounds.length} rounds</div></div>
+    </div>`;
+  });
+}
+
+function newGame(){GS=createInitialState();document.getElementById('deck-display').textContent=1;document.getElementById('player-display').textContent=4;updateSetupInfo();goTo('screen-landing');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+// GAME SUMMARY
+function openGameSummary(){
+  const el=document.getElementById('summary-content');
+  el.innerHTML='';
+  
+  // Build round-by-round summary
+  const playerMap={};
+  GS.players.forEach(p=>playerMap[p.id]={name:p.name,colorIndex:p.colorIndex,rounds:[]});
+  
+  GS.rounds.forEach((round,idx)=>{
+    GS.players.forEach(p=>{
+      if(!playerMap[p.id].rounds[idx])playerMap[p.id].rounds[idx]=0;
+      playerMap[p.id].rounds[idx]=round.scoreDeltas[p.id]||0;
+    });
+  });
+  
+  // Create summary table
+  let html='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.9rem;">';
+  html+='<thead><tr style="border-bottom:2px solid rgba(201,168,76,0.3);"><th style="text-align:left;padding:10px;color:var(--gold);">Player</th>';
+  for(let i=0;i<GS.rounds.length;i++)html+=`<th style="text-align:center;padding:10px;color:var(--cream-dim);">R${i+1}</th>`;
+  html+='<th style="text-align:right;padding:10px;color:var(--gold);font-weight:700;">Total</th></tr></thead>';
+  html+='<tbody>';
+  
+  const sorted=[...GS.players].sort((a,b)=>b.totalScore-a.totalScore);
+  sorted.forEach(p=>{
+    const c=PLAYER_COLORS[p.colorIndex];
+    html+=`<tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+      <td style="padding:10px;display:flex;align-items:center;gap:8px;">
+        <div class="avatar-chip" style="background:${c.bg};color:${c.text};width:28px;height:28px;font-size:0.75rem;flex-shrink:0;">${p.name.charAt(0).toUpperCase()}</div>
+        <span>${p.name}</span>
+      </td>`;
+    
+    playerMap[p.id].rounds.forEach((score,idx)=>{
+      const scoreStr=score>0?`+${score}`:score===0?'—':`${score}`;
+      const scoreClass=score>0?'pos':score<0?'neg':'zer';
+      html+=`<td style="text-align:center;padding:10px;color:${score>0?'#2ecc71':score<0?'#e74c3c':'var(--cream-dim)'};font-weight:600;">${scoreStr}</td>`;
+    });
+    
+    html+=`<td style="text-align:right;padding:10px;color:var(--gold);font-weight:700;font-size:1rem;">${p.totalScore}</td>
+      </tr>`;
+  });
+  
+  html+='</tbody></table></div>';
+  html+=`<div style="margin-top:20px;padding:12px;background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);border-radius:8px;">
+    <div style="font-size:0.85rem;color:var(--cream-dim);">
+      <strong style="color:var(--gold);">Game Stats:</strong><br>
+      Total Rounds: <strong>${GS.rounds.length}</strong><br>
+      Players: <strong>${GS.players.length}</strong><br>
+      Total Points Per Round: <strong>${GameEngine.totalPoints(GS.deckCount)}</strong>
+    </div>
+  </div>`;
+  
+  el.innerHTML=html;
+  document.getElementById('modal-summary').classList.add('active');
+}
+
+function closeGameSummary(){
+  document.getElementById('modal-summary').classList.remove('active');
+}
+
+// WHATSAPP SHARE
+async function shareToWhatsApp(){
+  try{
+    showToast('Preparing screenshot...');
+    const lbPanel=document.querySelector('.lb-panel');
+    
+    const canvas=await html2canvas(lbPanel,{
+      backgroundColor:'#0d1f15',
+      scale:2,
+      logging:false,
+      useCORS:true,
+      allowTaint:true,
+      width:lbPanel.scrollWidth,
+      height:lbPanel.scrollHeight
+    });
+    
+    canvas.toBlob(async(blob)=>{
+      if(navigator.share && navigator.canShare({files:[new File([''],'')] })){
+        try{
+          const file=new File([blob],'game-leaderboard.png',{type:'image/png'});
+          if(navigator.canShare({files:[file]})){
+            await navigator.share({files:[file],title:'Game Leaderboard',text:'Check out my game leaderboard!'});
+            showToast('Shared to WhatsApp!');
+          }else{
+            fallbackShare(canvas);
+          }
+        }catch(e){
+          if(e.name!=='AbortError'){
+            fallbackShare(canvas);
+          }
+        }
+      }else{
+        fallbackShare(canvas);
+      }
+    },'image/png',1.0);
+  }catch(err){
+    console.error(err);
+    showToast('Error preparing image. Try manual screenshot.');
+  }
+}
+
+function fallbackShare(canvas){
+  const link=document.createElement('a');
+  link.href=canvas.toDataURL('image/png');
+  link.download='game-leaderboard.png';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('Image saved. Share manually to WhatsApp!');
+}
+
+updateSetupInfo();
+</script>
+</body>
+</html>
